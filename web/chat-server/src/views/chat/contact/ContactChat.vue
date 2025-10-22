@@ -1038,7 +1038,23 @@ export default {
       isAVContainerModalVisible: false,
       videoPlayer: null,
       rtcPeerConn: null,
-      ICE_CFG: {},
+      // ICE_CFG: {
+      //
+      // },
+      ICE_CFG :{
+        iceServers: [
+          {
+            urls: "stun:stun.l.google.com:19302"
+          },
+          {
+            urls: "turn:192.168.15.129:3478",
+            username: "root",
+            credential: "123456"
+          }
+        ]
+      },
+
+
       localStream: null,
       remoteStream: null,
       remoteVideo: null,
@@ -1917,14 +1933,74 @@ export default {
       data.isAVContainerModalVisible = false;
     };
 
+    // const createRtcPeerConnection = () => {
+    //   if (data.rtcPeerConn) {
+    //     console.log("peer connection has already been created.");
+    //     return;
+    //   }
+    //   data.rtcPeerConn = new RTCPeerConnection(data.ICE_CFG);
+    //   data.rtcPeerConn.onicecandidate = (event) => {
+    //     if (event.candidate) {
+    //       var proxyCandidateMessage = {
+    //         messageId: "PROXY",
+    //         type: "candidate",
+    //         messageData: {
+    //           candidate: event.candidate,
+    //         },
+    //       };
+    //       const rtcMessageRequest = {
+    //         session_id: data.sessionId,
+    //         type: 3,
+    //         content: "",
+    //         url: "",
+    //         send_id: data.userInfo.uuid,
+    //         send_name: data.userInfo.nickname,
+    //         send_avatar: data.userInfo.avatar,
+    //         receive_id: data.contactInfo.contact_id,
+    //         file_size: "",
+    //         file_name: "",
+    //         file_type: "",
+    //         av_data: JSON.stringify(proxyCandidateMessage),
+    //       };
+    //       console.log(rtcMessageRequest);
+    //       store.state.socket.send(JSON.stringify(rtcMessageRequest));
+    //     }
+    //   };
+    //   data.rtcPeerConn.oniceconnectionstatechange = (event) => {
+    //     console.log(
+    //       "oniceconnectionstatechange",
+    //       data.rtcPeerConn.iceConnectionState
+    //     );
+    //   };
+    //   // 对端传来媒体轨道
+    //   data.rtcPeerConn.ontrack = (event) => {
+    //     if (data.remoteStream === null) {
+    //       data.remoteStream = new MediaStream();
+    //       data.remoteVideo = document.querySelector("video.remote-video");
+    //       data.remoteVideo.srcObject = data.remoteStream;
+    //       data.remoteVideo.style.display = "inline-block";
+    //     }
+    //     data.remoteStream.addTrack(event.track);
+    //   };
+    // };
+
     const createRtcPeerConnection = () => {
       if (data.rtcPeerConn) {
-        console.log("peer connection has already been created.");
+        console.warn("[RTC] PeerConnection 已存在，跳过创建。");
         return;
       }
+
+      console.log("[RTC] 创建新的 RTCPeerConnection...");
       data.rtcPeerConn = new RTCPeerConnection(data.ICE_CFG);
+      console.log("[RTC] ICE 配置为:", data.ICE_CFG);
+
+      // 收集 ICE 候选地址
       data.rtcPeerConn.onicecandidate = (event) => {
+        console.log("[RTC] onicecandidate 触发", event);
+
         if (event.candidate) {
+          console.log("[RTC] 收到 candidate：", event.candidate);
+
           var proxyCandidateMessage = {
             messageId: "PROXY",
             type: "candidate",
@@ -1932,6 +2008,7 @@ export default {
               candidate: event.candidate,
             },
           };
+
           const rtcMessageRequest = {
             session_id: data.sessionId,
             type: 3,
@@ -1946,27 +2023,41 @@ export default {
             file_type: "",
             av_data: JSON.stringify(proxyCandidateMessage),
           };
-          console.log(rtcMessageRequest);
+
+          console.log("[RTC] 发送 candidate 消息到信令服务器：", rtcMessageRequest);
           store.state.socket.send(JSON.stringify(rtcMessageRequest));
+        } else {
+          console.warn("[RTC] ICE Gathering 完成（event.candidate 为 null）");
         }
       };
+
+      // ICE 状态变化
       data.rtcPeerConn.oniceconnectionstatechange = (event) => {
-        console.log(
-          "oniceconnectionstatechange",
-          data.rtcPeerConn.iceConnectionState
-        );
+        console.log("[RTC] oniceconnectionstatechange:", data.rtcPeerConn.iceConnectionState);
+        console.log("[RTC] 当前连接状态快照：", {
+          connectionState: data.rtcPeerConn.connectionState,
+          signalingState: data.rtcPeerConn.signalingState,
+          iceGatheringState: data.rtcPeerConn.iceGatheringState,
+          iceConnectionState: data.rtcPeerConn.iceConnectionState,
+        });
       };
-      // 对端传来媒体轨道
+
+      // 接收远端轨道
       data.rtcPeerConn.ontrack = (event) => {
+        console.log("[RTC] ontrack 触发，收到 track：", event.track);
         if (data.remoteStream === null) {
+          console.log("[RTC] 创建新的 MediaStream 并绑定到远端视频标签");
           data.remoteStream = new MediaStream();
           data.remoteVideo = document.querySelector("video.remote-video");
           data.remoteVideo.srcObject = data.remoteStream;
           data.remoteVideo.style.display = "inline-block";
         }
         data.remoteStream.addTrack(event.track);
+        console.log("[RTC] 当前 remoteStream track 数量：", data.remoteStream.getTracks().length);
       };
     };
+
+
 
     const closeRtcPeerConnection = () => {
       if (data.rtcPeerConn) {

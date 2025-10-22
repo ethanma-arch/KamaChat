@@ -3,10 +3,10 @@ import { createStore } from 'vuex'
 export default createStore({
   state: {
     // web服务器地址
-    // backendUrl: 'https://192.168.2.114:8000',
+    // backendUrl: 'http://192.168.2.114:8000',
     // wsUrl: 'wss://192.168.2.114:8000',
-    backendUrl: 'https://123.56.164.220:8000',
-    wsUrl: 'wss://123.56.164.220:8000',
+    backendUrl: 'http://192.168.15.129:8001',
+    wsUrl: 'ws://192.168.15.129:8001',
     // 信令服务器地址
     // signalUrl: 'wss://127.0.0.1:8001',
     userInfo: (sessionStorage.getItem('userInfo') && JSON.parse(sessionStorage.getItem('userInfo'))) || {},

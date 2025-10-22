@@ -10,7 +10,7 @@ import (
 func TlsHandler(host string, port int) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		secureMiddleware := secure.New(secure.Options{
-			SSLRedirect: true,
+			SSLRedirect: false,
 			SSLHost:     host + ":" + strconv.Itoa(port),
 		})
 		err := secureMiddleware.Process(c.Writer, c.Request)

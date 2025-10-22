@@ -67,6 +67,6 @@ func init() {
 	GE.POST("/message/uploadAvatar", v1.UploadAvatar)
 	GE.POST("/message/uploadFile", v1.UploadFile)
 	GE.POST("/chatroom/getCurContactListInChatRoom", v1.GetCurContactListInChatRoom)
-	GE.GET("/wss", v1.WsLogin)
+	GE.GET("/ws", v1.WsLogin)
 
 }
